@@ -217,7 +217,7 @@
     $('flowBody').innerHTML = `
       <div class="learn-card">
         <div class="step-tag">第 1 步 · 认一认</div>
-        <div class="learn-pic"><img src="assets/${w.img}" alt=""></div>
+        <div class="learn-pic"><div class="pic" style="background-image:url('assets/${w.img}')"></div></div>
         <div class="learn-en">${w.en}</div>
         <div class="learn-zh">${w.zh}</div>
         <div class="learn-sent">${w.sent}</div>
@@ -252,7 +252,7 @@
       </div>
       <div class="pick-grid">
         ${opts.map(o => `<button class="pick-opt" data-en="${o.en}">
-          <img src="assets/${o.img}" alt="">
+          <div class="pic" style="background-image:url('assets/${o.img}')"></div>
           <span class="mark"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
         </button>`).join('')}
       </div>`;
@@ -294,7 +294,7 @@
     $('flowBody').innerHTML = `
       <div class="speak-wrap">
         <div class="step-tag">第 3 步 · 跟着说</div>
-        <div class="speak-pic"><img src="assets/${w.img}" alt=""></div>
+        <div class="speak-pic"><div class="pic" style="background-image:url('assets/${w.img}')"></div></div>
         <div class="speak-word">${w.en}</div>
         <div class="speak-tip" id="tip">先听一遍，再跟着说</div>
         ${canRec ? `<button class="rec-btn" id="rec" aria-label="录音">
@@ -349,7 +349,7 @@
     $('flowBody').innerHTML = `
       <div class="speak-wrap">
         <div class="step-tag">第 4 步 · 看图说</div>
-        <div class="speak-pic"><img src="assets/${w.img}" alt=""></div>
+        <div class="speak-pic"><div class="pic" style="background-image:url('assets/${w.img}')"></div></div>
         <div class="speak-word hidden" id="hiddenWord">${w.en}</div>
         <div class="speak-tip" id="tip">这是什么？说出来</div>
         ${canRec ? `<button class="rec-btn" id="rec" aria-label="录音">
