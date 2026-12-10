@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="听说">
+<meta name="theme-color" content="#FAF6F0">
+<meta name="format-detection" content="telephone=no">
+<title>听说</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 7 8.5H4.2v7H7l4 3.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.3 6.4a7.7 7.7 0 0 1 0 11.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+</svg>
+
+<div id="stage">
+
+  <!-- ============ 首页 ============ -->
+  <section class="screen on" id="s-home">
+    <header class="home-top">
+      <div class="brand">听说</div>
+      <div class="home-stat">
+        <span class="stat"><b id="statHeard">0</b><i>听得懂</i></span>
+        <span class="stat"><b id="statSaid">0</b><i>说得出</i></span>
+      </div>
+      <button class="icon-btn" id="btnSet" aria-label="设置"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+    </header>
+
+    <div class="home-hint" id="homeHint">选一个场景，一天四个词</div>
+
+    <div id="reviewBar"></div>
+
+    <div class="scene-grid" id="sceneGrid"></div>
+
+    <footer class="home-foot">
+      <div class="foot-count" id="footCount"></div>
+    </footer>
+  </section>
+
+  <!-- ============ 学习 ============ -->
+  <section class="screen" id="s-learn">
+    <header class="flow-top">
+      <button class="icon-btn" id="btnBack" aria-label="返回">
+        <svg viewBox="0 0 24 24"><use href="#i-back"/></svg>
+      </button>
+      <div class="flow-prog"><div class="flow-fill" id="flowFill"></div></div>
+      <div class="step-dots" id="stepDots"></div>
+    </header>
+    <div class="flow-body" id="flowBody"></div>
+    <footer class="flow-foot" id="flowFoot"></footer>
+  </section>
+
+  <!-- ============ 完成 ============ -->
+  <section class="screen" id="s-done">
+    <div class="done-wrap">
+      <div class="done-badge" id="doneBadge"></div>
+      <div class="done-title" id="doneTitle">这轮学完了</div>
+      <div class="done-sub" id="doneSub"></div>
+      <div class="done-words" id="doneWords"></div>
+      <button class="btn-main" id="btnHome">回家</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- 设置面板 -->
+<div class="sheet" id="setSheet">
+  <div class="sheet-panel">
+    <div class="sheet-bar"></div>
+    <div class="sheet-title">设置</div>
+
+    <div class="set-label">音色</div>
+    <div class="voice-row" id="voiceRow"></div>
+    <div class="set-note" id="voiceNote">换音色后用新音色读一遍，听一下就知道差别。</div>
+
+    <div class="set-label">一次学几个词</div>
+    <div class="num-row" id="numRow"></div>
+
+    <div class="set-label">今天</div>
+    <div class="set-line" id="todayLine"></div>
+
+    <button class="btn-main" id="btnSetClose">好了</button>
+  </div>
+</div>
+
+<script src="data.js?v=4"></script>
+<script src="app.js?v=5"></script>
+<script>
+// 离线与主屏图标靠 Service Worker。注册失败不影响用，只是没缓存。
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
