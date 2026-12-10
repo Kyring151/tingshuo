@@ -156,6 +156,13 @@ html, body {
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
 .pick-opt.shake { animation: shake .28s ease; }
 
+/* 第 2 步的盲听门：选项先盖住，播完两遍才放出来。
+   不盖住的话她靠刚才那张大图的印象直接点，测的是记图不是听音。 */
+.pick-grid.dim .pick-opt { background: #F6F0E7; pointer-events: none; }
+.pick-grid.dim .pick-opt .pic { opacity: 0; }
+.pick-opt .pic { transition: opacity .32s ease; }
+.pick-ask .big { transition: color .2s ease; }
+
 /* 跟读 / 看图说 */
 .speak-wrap { text-align: center; }
 .speak-pic { width: min(100%, 300px); aspect-ratio: 4/3; margin: 0 auto 14px;

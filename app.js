@@ -64,13 +64,21 @@
     return player;
   }
 
-  /** 词 → 停 → 句。gap 是留给跟读的时间，不写进音频文件 */
-  function playWordSent(w, gap, onEnd) {
-    play(audioPath(w, 'word'), () => {
-      seqTimer = setTimeout(() => {
-        play(audioPath(w, 'sent'), onEnd);
-      }, gap == null ? 800 : gap);
-    });
+  /** 按顺序播一串 {src, gap}。gap 是这条播完到下一条的间隔，
+      跟读窗口、词与词的呼吸都靠它，不写进音频文件里，改节奏不用重录。 */
+  function playList(items, onEnd) {
+    clearTimeout(seqTimer);
+    let i = 0;
+    const step = () => {
+      if (i >= items.length) { if (onEnd) onEnd(); return; }
+      const it = items[i++];
+      player.onended = null;
+      player.src = it.src;
+      const p = player.play();
+      if (p && p.catch) p.catch(() => { seqTimer = setTimeout(step, 260); });
+      player.onended = () => { seqTimer = setTimeout(step, it.gap || 0); };
+    };
+    step();
   }
 
   /* ---------- 麦克风 ---------- */
@@ -226,20 +234,30 @@
       <button class="speaker" id="spk" aria-label="再听一遍">
         <svg viewBox="0 0 24 24"><use href="#i-sound"/></svg>
       </button>
-      <button class="btn-main" id="next">听清了</button>`);
+      <button class="btn-main" id="next" disabled>听清了</button>`);
 
+    const btn = $('next');
+    // 词读两遍：第一遍认声音，第二遍才抓得住音节从哪开口。中间 0.7 秒给呼吸。
+    const SEQ = [
+      { src: audioPath(w, 'word'), gap: 700 },
+      { src: audioPath(w, 'word'), gap: 1100 },
+      { src: audioPath(w, 'sent'), gap: 0 },
+    ];
+    const unlock = () => { btn.disabled = false; };
     const speak = () => {
-      playWordSent(w, 900);
-      const b = $('spk');
-      if (b) { b.classList.add('playing'); setTimeout(() => b.classList.remove('playing'), 1800); }
+      btn.disabled = true;
+      playList(SEQ, unlock);
     };
     // 第一次进门是用户手势触发的，必须同步播，否则 iOS 会拦
-    if (first) speak(); else setTimeout(speak, 120);
+    if (first) speak(); else setTimeout(speak, 150);
+    setTimeout(unlock, 8000);   // 音频挂了也别把她卡在这一屏
     $('spk').onclick = speak;
     $('next').onclick = () => { S.step = 2; renderStep(); };
   }
 
-  /* ---- 第 2 步：指 ---- */
+  /* ---- 第 2 步：听音指图 ----
+     关键：进入这一屏时选项是盖着的，先只听声音，播完两遍才把图放出来。
+     不这么做，她靠"刚才那张大图"直接点，测的是图像记忆，不是听力。 */
   function stepPick(w) {
     const others = S.scene.words.filter(x => x.en !== w.en);
     const picks = others.slice().sort(() => Math.random() - 0.5).slice(0, 3);
@@ -247,10 +265,10 @@
 
     $('flowBody').innerHTML = `
       <div class="pick-ask">
-        <div class="step-tag">第 2 步 · 指一指</div>
-        <div class="big">听一听，是哪一张？</div>
+        <div class="step-tag">第 2 步 · 听音指图</div>
+        <div class="big" id="askTip">先听，图还没出来</div>
       </div>
-      <div class="pick-grid">
+      <div class="pick-grid dim" id="pickGrid">
         ${opts.map(o => `<button class="pick-opt" data-en="${o.en}">
           <div class="pic" style="background-image:url('assets/${o.img}')"></div>
           <span class="mark"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>
@@ -262,14 +280,28 @@
       </button>
       <button class="btn-main" id="next" disabled>下一题</button>`);
 
-    const speak = () => play(audioPath(w, 'word'));
-    setTimeout(speak, 220);
-    $('spk').onclick = speak;
+    const grid = $('pickGrid');
+    let revealed = false;
+    const reveal = () => {
+      grid.classList.remove('dim');
+      const tip = $('askTip');
+      if (tip) tip.textContent = '听一听，是哪一张？';
+      revealed = true;
+    };
+    const listen = () => {
+      if (!revealed) { grid.classList.add('dim'); $('askTip').textContent = '先听，图还没出来'; }
+      playList([
+        { src: audioPath(w, 'word'), gap: 650 },
+        { src: audioPath(w, 'word'), gap: 0 },
+      ], reveal);
+    };
+    setTimeout(listen, 380);
+    $('spk').onclick = listen;
 
     let solved = false;
-    $('flowBody').querySelectorAll('.pick-opt').forEach(b => {
+    grid.querySelectorAll('.pick-opt').forEach(b => {
       b.onclick = () => {
-        if (solved) return;
+        if (solved || !revealed) return;
         if (b.dataset.en === w.en) {
           solved = true;
           b.classList.add('right');
@@ -277,7 +309,7 @@
           save();
           play(audioPath(w, 'word'));
           $('next').disabled = false;
-          setTimeout(() => { if (S) { S.step = 3; renderStep(); } }, 900);
+          setTimeout(() => { if (S) { S.step = 3; renderStep(); } }, 1000);
         } else {
           b.classList.add('wrong', 'shake');
           setTimeout(() => b.classList.remove('shake'), 320);
@@ -366,7 +398,10 @@
       <button class="btn-main" id="next">下一个</button>`);
 
     // 这一步故意不自动播——她要先自己想
-    $('spk').onclick = () => playWordSent(w, 800, () => {
+    $('spk').onclick = () => playList([
+      { src: audioPath(w, 'word'), gap: 500 },
+      { src: audioPath(w, 'sent'), gap: 0 },
+    ], () => {
       state.said[w.en] = true; save();
     });
 
