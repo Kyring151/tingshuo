@@ -163,6 +163,32 @@ html, body {
 .pick-opt .pic { transition: opacity .32s ease; }
 .pick-ask .big { transition: color .2s ease; }
 
+/* ---------- 复习 ---------- */
+/* 复习的六选一：选项多两倍，且混入音近词，靠认图蒙不出来 */
+.pick-grid.six { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pick-grid.six .pick-opt { border-radius: 14px; padding: 6px; }
+
+/* 同一个词换个朝向。像素对不上了，意思没变 —— 逼她按意思认，不按记住的那张图认。
+   带方向箭头的词在 JS 里被排除，翻过来箭头会反，那是教错。 */
+.pic.flip { transform: scaleX(-1); }
+
+/* 复习进度用文字计数，不是四个点：复习是两轮八项，点数没有意义 */
+.step-dots .rv-count {
+  width: auto; height: auto; border-radius: 0; background: none;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+
+/* 今天没有可复习的词时的提示条。不说"没东西"，说清楚为什么 */
+.rv-wait { font-size: 12px; color: var(--muted); padding: 12px 14px;
+  border: 1px dashed var(--line); border-radius: 14px; margin-bottom: 12px; text-align: center; }
+
+/* 找错的二元按钮：只给两个选项，五岁能答，不用写字 */
+.btn-yn { flex: 1; height: 52px; border-radius: 16px; font-family: inherit;
+  font-size: 17px; font-weight: 600; cursor: pointer; background: var(--card); }
+.btn-yn.yes { border: 1.5px solid var(--ok); color: var(--ok); }
+.btn-yn.no { border: 1.5px solid var(--bad); color: var(--bad); }
+.btn-yn:disabled { opacity: .38; }
+
 /* 跟读 / 看图说 */
 .speak-wrap { text-align: center; }
 .speak-pic { width: min(100%, 300px); aspect-ratio: 4/3; margin: 0 auto 14px;

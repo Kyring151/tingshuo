@@ -1,7 +1,7 @@
 /* 听说 · 离线缓存
    壳文件预缓存，图片和音频边用边存。改了源码就把 V 换掉，不然她会一直看到旧版本。 */
-const V = 'ting-v10';
-const CORE = ['./', './index.html', './style.css?v=10', './app.js?v=10', './data.js?v=10', './manifest.webmanifest'];
+const V = 'ting-v11';
+const CORE = ['./', './index.html', './style.css?v=11', './app.js?v=11', './data.js?v=11', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(

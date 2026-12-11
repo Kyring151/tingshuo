@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>语音识别测试</title>
+<style>
+  :root {
+    --bg:#FAF6F0; --card:#fff; --line:#EAE2D7; --ink:#241F1A; --muted:#8B8178;
+    --faint:#C3B8AA; --accent:#2F5AA8; --ok:#3E8E6A; --bad:#C9603F;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); padding:20px 18px 40px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  h1 { font-size:18px; margin:0 0 8px; font-weight:700; }
+  .lead { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:14px 16px; margin-bottom:14px; }
+  .kv { font-size:12px; line-height:1.9; }
+  .kv b { font-weight:600; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; margin-left:6px; }
+  .tag.y { background:#E7F3EC; color:var(--ok); }
+  .tag.n { background:#F8E6E0; color:var(--bad); }
+  .words { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  button.w { border:1.5px solid var(--line); background:var(--card); border-radius:12px;
+    padding:14px 10px; font-family:inherit; font-size:16px; font-weight:600; color:var(--ink);
+    cursor:pointer; }
+  button.w:active { transform:scale(.985); }
+  button.w.on { border-color:var(--accent); background:#E9EFFA; color:var(--accent); }
+  .hint { font-size:12px; color:var(--faint); margin-top:10px; }
+  #log { font-size:12px; font-family:ui-monospace,Consolas,monospace; line-height:1.75;
+    white-space:pre-wrap; word-break:break-all; color:var(--ink); }
+  .row { display:flex; gap:10px; margin-top:12px; }
+  .row button { flex:1; height:44px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card); font-family:inherit; font-size:13px; cursor:pointer; color:var(--ink); }
+  .row button.pri { background:var(--ink); color:#fff; border-color:var(--ink); }
+</style>
+</head>
+<body>
+<h1>语音识别测试</h1>
+<div class="lead">
+  在 iPad 上打开这一页，按一个词，然后用正常音量和语速念这个词。<br>
+  看两件事：<b>能不能听出英文</b>、<b>把儿童的声音识别成什么</b>。<br>
+  这个页面只是探针，不会记录你说话的内容，结果只在本机。
+</div>
+
+<div class="card">
+  <div class="kv" id="env"></div>
+</div>
+
+<div class="card">
+  <div class="words" id="words"></div>
+  <div class="hint">按一次只说一个词。它听到的都记在下面。</div>
+</div>
+
+<div class="card">
+  <div class="kv" style="margin-bottom:6px"><b>识别记录</b></div>
+  <div id="log">（还没开始）</div>
+  <div class="row">
+    <button id="clear">清空</button>
+    <button class="pri" id="copy">复制全部</button>
+  </div>
+</div>
+
+<script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const ENV = document.getElementById('env');
+const LOG = document.getElementById('log');
+const WORDS = ['cat','dog','duck','pig','apple','banana','rabbit','elephant'];
+const records = [];
+
+function badge(ok, y, n) {
+  return `<span class="tag ${ok ? 'y' : 'n'}">${ok ? y : n}</span>`;
+}
+
+ENV.innerHTML = `
+  <div><b>浏览器</b> ${navigator.userAgent.replace(/^Mozilla\/[\d.]+ /, '').slice(0, 90)}</div>
+  <div><b>SpeechRecognition</b> ${SR ? badge(true, '有', '无') : badge(false, '有', '无')}</div>
+  <div><b>MediaRecorder</b> ${window.MediaRecorder ? badge(true, '有', '无') : badge(false, '有', '无')}</div>
+  <div><b>麦克风接口</b> ${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? badge(true, '有', '无') : badge(false, '有', '无')}</div>
+  <div><b>安全上下文</b> ${window.isSecureContext ? badge(true, 'https', '不是 https') : badge(false, 'https', '不是 https')}</div>
+  <div><b>语言</b> ${navigator.language}</div>
+`;
+
+if (!SR) {
+  ENV.innerHTML += '<div style="margin-top:10px;color:#C9603F">这个浏览器没有语音识别接口，下面按了也没用。</div>';
+}
+
+const grid = document.getElementById('words');
+grid.innerHTML = WORDS.map(w => `<button class="w" data-w="${w}">${w}</button>`).join('');
+
+const norm = s => (s || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function render() {
+  LOG.textContent = records.length
+    ? records.map(r => `${r.w.padEnd(9)} → ${r.heard ? JSON.stringify(r.heard) : '(没听到)'}  ${r.ok ? 'QA' : '×'}`).join('\n')
+    : '（还没开始）';
+  LOG.textContent = LOG.textContent.replace(/QA/g, '✓');
+}
+
+grid.querySelectorAll('button.w').forEach(btn => {
+  btn.onclick = () => {
+    const w = btn.dataset.w;
+    if (!SR) { records.push({ w, heard: null, ok: false, err: 'no-api' }); render(); return; }
+    grid.querySelectorAll('button.w').forEach(x => x.classList.remove('on'));
+    btn.classList.add('on');
+
+    let r;
+    try { r = new SR(); } catch (e) { records.push({ w, heard: null, ok: false, err: 'ctor' }); render(); return; }
+    r.lang = 'en-US';
+    r.interimResults = false;
+    r.maxAlternatives = 4;
+    r.continuous = false;
+
+    let done = false;
+    const finish = heard => {
+      if (done) return;
+      done = true;
+      btn.classList.remove('on');
+      const ok = !!heard && norm(heard).split(' ').includes(norm(w));
+      records.push({ w, heard, ok, all: heard });
+      render();
+    };
+    r.onresult = e => {
+      const alts = [...e.results[0]].map(a => a.transcript);
+      finish(alts[0] || null);
+      if (alts.length > 1) {
+        LOG.textContent += `\n           备选: ${alts.slice(1).join(' | ')}`;
+      }
+    };
+    r.onerror = e => { finish(null); LOG.textContent += `\n           错误: ${e.error || 'unknown'}`; };
+    r.onend = () => finish(null);
+    try { r.start(); } catch (e) { finish(null); }
+  };
+});
+
+document.getElementById('clear').onclick = () => { records.length = 0; render(); };
+document.getElementById('copy').onclick = async () => {
+  const txt = records.map(r => `${r.w} -> ${r.heard || '(none)'} ${r.ok ? 'OK' : 'MISS'}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); LOG.textContent += '\n（已复制）'; }
+  catch (e) { LOG.textContent += '\n（复制失败，手动选文字）'; }
+};
+
+render();
+</script>
+</body>
+</html>
